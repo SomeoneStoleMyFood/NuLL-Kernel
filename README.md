@@ -9,6 +9,14 @@ Modified CachyOS kernel built specifically for **NuLL Linux** (Arch-based distro
 - Rust support enabled (`CONFIG_RUST=y`)
 - Prebuilt `.pkg.tar.zst` packages published in [Releases](https://github.com/SomeoneStoleMyFood/NuLL-Kernel/releases)
 
+## Install Prebuilt Kernel (One-Line Command)
+
+Requires Arch Linux (or Arch-based distro):
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/SomeoneStoleMyFood/NuLL-Kernel/main/install.sh)
+```
+
 ## Build Kernel Packages Yourself (One-Line Command)
 
 Requires Arch Linux (or Arch-based distro):
