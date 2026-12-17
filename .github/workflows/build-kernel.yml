@@ -1,0 +1,45 @@
+name: Build linux-null Kernel
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+      options: --user root
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install kernel build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            bc cpio gettext libelf pahole perl python tar xz zstd \
+            clang llvm lld rust rust-bindgen rust-src git base-devel
+
+      - name: Build linux-null from latest CachyOS base
+        run: |
+          useradd -m builder || true
+          echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+          rm -rf /tmp/cachy-src
+          git clone --depth=1 https://github.com/CachyOS/linux-cachyos.git /tmp/cachy-src
+          cd /tmp/cachy-src/linux-cachyos
+          sed -i 's/^pkgbase=.*/pkgbase=linux-null/' PKGBUILD
+          sed -i 's/^_use_llvm_lto=.*/_use_llvm_lto=thin/' PKGBUILD
+          sed -i 's/^_processor_opt=.*/_processor_opt=v3/' PKGBUILD
+          sed -i 's/scripts\/config /scripts\/config --enable CONFIG_RUST /' PKGBUILD || true
+          chown -R builder:builder /tmp/cachy-src
+          su builder -c "cd /tmp/cachy-src/linux-cachyos && makepkg -d --noconfirm --skippgpcheck"
+          mkdir -p "${GITHUB_WORKSPACE}/kernel-out"
+          cp /tmp/cachy-src/linux-cachyos/*.pkg.tar.zst "${GITHUB_WORKSPACE}/kernel-out/"
+
+      - name: Upload built kernel packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-null-x86_64
+          path: kernel-out/*.pkg.tar.zst
